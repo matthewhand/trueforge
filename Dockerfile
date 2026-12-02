@@ -13,17 +13,17 @@
 # `pnpm fetch` also writes a full node_modules/.pnpm; remove it so --prod install
 # does not inherit build tooling into the runtime image.
 #
-# Base images are build args so a local or contributor build stays on the public
-# Docker Hub image. The release workflow overrides both with the hardened node
+# Base images are build args so local and contributor builds use the pinned
+# public Docker Hub image below. The release workflow overrides both with hardened node
 # images from the TrueFoundry private registry (builder: node:24-dev, runtime:
 # node:24).
 
-ARG BUILD_BASE_IMAGE=node:24-slim
-ARG RUNTIME_BASE_IMAGE=node:24-slim
+ARG BUILD_BASE_IMAGE=node:24.23.0-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143
+ARG RUNTIME_BASE_IMAGE=node:24.23.0-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143
 
 FROM ${BUILD_BASE_IMAGE} AS base
 # The hardened bases default to uid 65532. Package install must run as root.
-# node:24-slim is already root.
+# The default node:24.23.0-trixie-slim base is already root.
 USER root
 ENV PNPM_HOME=/pnpm
 ENV PATH="$PNPM_HOME:$PATH"
@@ -97,11 +97,27 @@ RUN pnpm install --frozen-lockfile --offline --prod --filter @truefoundry/truefo
 # ---------------------------------------------------------------------------
 # runner: minimal image with prod node_modules + built artifacts.
 # Fresh FROM so a hardened runtime base does not keep the builder toolchain.
-# The default matches the builder, so local builds stay on node:24-slim.
+# The default matches the builder's pinned Node image.
 # ---------------------------------------------------------------------------
 FROM ${RUNTIME_BASE_IMAGE} AS runner
 
 USER root
+# Package managers belong to build stages; the distributed runner launches Node.
+RUN rm -rf \
+      /usr/local/lib/node_modules/npm \
+      /usr/local/lib/node_modules/corepack \
+      /usr/local/lib/node_modules/pnpm \
+      /usr/local/lib/node_modules/yarn \
+      /opt/yarn-v* \
+    && rm -f \
+      /usr/local/bin/npm \
+      /usr/local/bin/npx \
+      /usr/local/bin/corepack \
+      /usr/local/bin/pnpm \
+      /usr/local/bin/pnpx \
+      /usr/local/bin/yarn \
+      /usr/local/bin/yarnpkg
+
 WORKDIR /app
 
 ENV NODE_ENV=production \

@@ -196,6 +196,28 @@ The image is the workspace at the package-publish commit. Chart `appVersion` is
 that commit's `packages/trueforge/package.json` version. Image tags use the
 peeled commit SHA (`git rev-parse HEAD`), not an annotated-tag object.
 
+The default build and runtime bases pin the official `node:24.23.0-trixie-slim`
+image by digest in the [Dockerfile](Dockerfile). `BUILD_BASE_IMAGE` and
+`RUNTIME_BASE_IMAGE` remain explicit override points; record the actual image
+index and platform digests when overriding them.
+
+The final runner is a minimal distributed application image for
+`STANDALONE=false`. It starts the server and controller with Node directly and
+connects registered MCP servers over HTTP or SSE. It removes bundled npm, npx,
+Corepack, pnpm and Yarn installations and launchers. Build stages retain Corepack
+and pnpm, and the host `npx` quickstart is unchanged.
+
+Standalone local sandbox execution can run arbitrary shell commands using tools
+available in its host environment. Workflows that need package managers must use
+a derived runtime image that explicitly installs those tools and the local
+sandbox prerequisites. Overriding only the base image does not retain package
+managers: the final runner removes them after `FROM`. Distributed code execution
+uses the configured sandbox provider; that separate environment owns its tools.
+
+Removing package managers does not establish a vulnerability-free image. Rescan
+the built image and retain remaining operating-system advisory dispositions
+separately from the application dependency results.
+
 ## Publish Helm chart
 
 [`release.yml`](.github/workflows/release.yml) builds/pushes `{appVersion}-{shortSha}`
@@ -277,7 +299,7 @@ Use this section for a fork's own release candidate. The publication flows above
 
 ### Toolchain and source checks
 
-Use the pnpm version pinned in [package.json](package.json). [.nvmrc](.nvmrc) selects Node **22.23.5** for local development; [CI](.github/workflows/ci.yml) and the default [Dockerfile](Dockerfile) bases use Node **24**. Record the exact Node/pnpm versions, source commit, lockfile and base-image digests in each qualification receipt. Test the Daytona compatibility fixture on both Node lines when changing its patch or harness.
+Use the pnpm version pinned in [package.json](package.json). [.nvmrc](.nvmrc) selects Node **22.23.5** for local development; [CI](.github/workflows/ci.yml) uses Node **24**, and the default [Dockerfile](Dockerfile) bases pin Node **24.23.0** on Debian trixie slim. Record the exact Node/pnpm versions, source commit, lockfile and base-image digests in each qualification receipt. Test the Daytona compatibility fixture on both Node lines when changing its patch or harness.
 
 From the repository root:
 
