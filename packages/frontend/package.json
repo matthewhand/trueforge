@@ -20,7 +20,7 @@
     "pretypecheck": "pnpm run ui:build",
     "typecheck": "tsc --noEmit",
     "pretest": "pnpm run ui:build",
-    "test": "cross-env NODE_OPTIONS=--conditions=trueforge-dev tsx --test \"tests/**/*.test.ts\""
+    "test": "node --conditions=trueforge-dev --import tsx --test \"tests/**/*.test.ts\""
   },
   "dependencies": {
     "@assistant-ui/core": "0.2.22",
