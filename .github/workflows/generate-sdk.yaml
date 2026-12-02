@@ -42,6 +42,7 @@ jobs:
     # github-actions[bot]: legacy GITHUB_TOKEN pushes (if any still land).
     # trueforge-dev-bot[bot]: App-token pushes from this workflow (slug of the Generate SDK App).
     if: >
+      github.repository == 'truefoundry/trueforge' &&
       github.actor != 'github-actions[bot]' &&
       github.actor != 'trueforge-dev-bot[bot]'
 

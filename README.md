@@ -60,7 +60,7 @@ npx @truefoundry/trueforge@latest
 
 Use the [Quickstart](https://trueforge.dev/quickstart) guide to run TrueForge using various methods (Local, Docker Compose, Kubernetes, or Railway). Connect models, tools, skills and build your first reusable agent.
 
-To work on TrueForge from this repository, see [CONTRIBUTING.md](CONTRIBUTING.md).
+To work on TrueForge from this repository, see [CONTRIBUTING.md](CONTRIBUTING.md). Fork release owners should also follow the [qualification and rollback guidance](RELEASING.md#fork-qualification).
 
 ## Architecture
 

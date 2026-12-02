@@ -44,12 +44,24 @@ jobs:
               - 'packages/trueforge-core/**'
               - 'package.json'
               - 'pnpm-workspace.yaml'
+              - 'pnpm-lock.yaml'
+              - 'patches/**'
+              - 'tsconfig.base.json'
+              - '.github/workflows/ci.yml'
+            trueforge-sdk:
+              - 'packages/trueforge-sdk/**'
+              - 'package.json'
+              - 'pnpm-workspace.yaml'
+              - 'pnpm-lock.yaml'
+              - 'patches/**'
               - 'tsconfig.base.json'
               - '.github/workflows/ci.yml'
             trueforge:
               - 'packages/trueforge/**'
               - 'package.json'
               - 'pnpm-workspace.yaml'
+              - 'pnpm-lock.yaml'
+              - 'patches/**'
               - 'tsconfig.base.json'
               - '.github/workflows/ci.yml'
             frontend:
@@ -60,6 +72,8 @@ jobs:
               - 'packages/assistant-ui-runtime/**'
               - 'package.json'
               - 'pnpm-workspace.yaml'
+              - 'pnpm-lock.yaml'
+              - 'patches/**'
               - 'tsconfig.base.json'
               - '.github/workflows/ci.yml'
             trueforge-ui:
@@ -67,12 +81,16 @@ jobs:
               - 'packages/assistant-ui-runtime/**'
               - 'package.json'
               - 'pnpm-workspace.yaml'
+              - 'pnpm-lock.yaml'
+              - 'patches/**'
               - 'tsconfig.base.json'
               - '.github/workflows/ci.yml'
             assistant-ui-runtime:
               - 'packages/assistant-ui-runtime/**'
               - 'package.json'
               - 'pnpm-workspace.yaml'
+              - 'pnpm-lock.yaml'
+              - 'patches/**'
               - 'tsconfig.base.json'
               - '.github/workflows/ci.yml'
             store:
@@ -89,6 +107,8 @@ jobs:
               - 'packages/trueforge-core/tests/agent-session/testHelpers.ts'
               - 'package.json'
               - 'pnpm-workspace.yaml'
+              - 'pnpm-lock.yaml'
+              - 'patches/**'
               - 'tsconfig.base.json'
               - '.github/workflows/ci.yml'
             chart:
@@ -102,6 +122,7 @@ jobs:
         env:
           TRUEFORGE_CORE: ${{ steps.filter.outputs['trueforge-core'] }}
           TRUEFORGE: ${{ steps.filter.outputs.trueforge }}
+          TRUEFORGE_SDK: ${{ steps.filter.outputs['trueforge-sdk'] }}
           FRONTEND: ${{ steps.filter.outputs.frontend }}
           TRUEFORGE_UI: ${{ steps.filter.outputs['trueforge-ui'] }}
           ASSISTANT_UI_RUNTIME: ${{ steps.filter.outputs['assistant-ui-runtime'] }}
@@ -110,6 +131,7 @@ jobs:
           const changedPackages = [];
           if (process.env.TRUEFORGE_CORE === 'true') changedPackages.push('trueforge-core');
           if (process.env.TRUEFORGE === 'true') changedPackages.push('trueforge');
+          if (process.env.TRUEFORGE_SDK === 'true') changedPackages.push('trueforge-sdk');
           if (process.env.FRONTEND === 'true') changedPackages.push('frontend');
           if (process.env.TRUEFORGE_UI === 'true') changedPackages.push('trueforge-ui');
           if (process.env.ASSISTANT_UI_RUNTIME === 'true') changedPackages.push('assistant-ui-runtime');
@@ -240,6 +262,10 @@ jobs:
       - name: Test
         run: pnpm "test:${{ matrix.package }}"
 
+      - name: Daytona archive compatibility
+        if: matrix.package == 'trueforge'
+        run: pnpm test:daytona-archive
+
   chart-checks:
     name: Helm Chart
     needs: detect-changes
@@ -324,6 +350,7 @@ jobs:
       - detect-changes
       - migration-order
       - typecheck-and-build
+      - windows-test
       - package-checks
       - chart-checks
       - store-tests
@@ -335,15 +362,17 @@ jobs:
           DETECT_CHANGES: ${{ needs.detect-changes.result }}
           MIGRATION_ORDER: ${{ needs.migration-order.result }}
           TYPECHECK_AND_BUILD: ${{ needs.typecheck-and-build.result }}
+          WINDOWS_TEST: ${{ needs.windows-test.result }}
           PACKAGE_CHECKS: ${{ needs.package-checks.result }}
           CHART_CHECKS: ${{ needs.chart-checks.result }}
           STORE_TESTS: ${{ needs.store-tests.result }}
         run: |
           ok() { [ "$1" = success ] || [ "$1" = skipped ]; }
-          echo "detect-changes=$DETECT_CHANGES migration-order=$MIGRATION_ORDER typecheck-and-build=$TYPECHECK_AND_BUILD package-checks=$PACKAGE_CHECKS chart-checks=$CHART_CHECKS store-tests=$STORE_TESTS"
+          echo "detect-changes=$DETECT_CHANGES migration-order=$MIGRATION_ORDER typecheck-and-build=$TYPECHECK_AND_BUILD windows-test=$WINDOWS_TEST package-checks=$PACKAGE_CHECKS chart-checks=$CHART_CHECKS store-tests=$STORE_TESTS"
           [ "$DETECT_CHANGES" = success ] || exit 1
           [ "$MIGRATION_ORDER" = success ] || exit 1
           [ "$TYPECHECK_AND_BUILD" = success ] || exit 1
+          [ "$WINDOWS_TEST" = success ] || exit 1
           ok "$PACKAGE_CHECKS" || exit 1
           ok "$CHART_CHECKS" || exit 1
           ok "$STORE_TESTS" || exit 1

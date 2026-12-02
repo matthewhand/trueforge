@@ -15,6 +15,7 @@ env:
 
 jobs:
   upload-grype:
+    if: github.repository == 'truefoundry/trueforge'
     name: Upload Grype results
     runs-on: ubuntu-latest
     permissions:

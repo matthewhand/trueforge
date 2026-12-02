@@ -270,3 +270,61 @@ pnpm chart:lint
 pnpm chart:template
 pnpm chart:package
 ```
+
+## Fork qualification
+
+Use this section for a fork's own release candidate. The publication flows above belong to the upstream repository.
+
+### Toolchain and source checks
+
+Use the pnpm version pinned in [package.json](package.json). [.nvmrc](.nvmrc) selects Node **22.23.5** for local development; [CI](.github/workflows/ci.yml) and the default [Dockerfile](Dockerfile) bases use Node **24**. Record the exact Node/pnpm versions, source commit, lockfile and base-image digests in each qualification receipt. Test the Daytona compatibility fixture on both Node lines when changing its patch or harness.
+
+From the repository root:
+
+```bash
+pnpm install --frozen-lockfile --offline
+pnpm build
+pnpm test
+pnpm typecheck
+pnpm lint:ci
+pnpm format:check
+pnpm audit --json
+```
+
+The offline install requires a previously populated pnpm store. Dependency acquisition and the registry audit require network access; an offline install does not make subsequent scripts network-isolated. Use an isolated environment with an explicit egress policy for release tests.
+
+Focused checks are also available:
+
+```bash
+pnpm test:trueforge-sdk
+pnpm test:daytona-archive
+pnpm --filter @truefoundry/trueforge-ui test:math
+```
+
+The SDK wrapper runs both unit and wire projects once, fails on an empty selection, and limits Vitest to two workers. The Daytona fixture executes both installed CJS and ESM SDK modules, reads real tar archives, and mocks AWS while denying network calls. It covers cleanup after upload construction and completion failures. The math fixture exercises actual KaTeX rendering and the Markdown plugin chain.
+
+The root test command covers all six package suites plus the archive fixture. CI's Windows job runs `pnpm test` and `pnpm test:store:sqlite`; the final `check` job requires Windows success. Linux results alone do not establish Windows qualification. Storage changes also require the separate Postgres contract suite described in [CONTRIBUTING.md](CONTRIBUTING.md#store-contract-tests).
+
+### Count the scope and retain the artifact
+
+A full frozen install reports **seven workspace projects**: the root importer and six packages. This is dependency-install coverage, not seven passing test suites. The Docker `prod-deps` command is narrower:
+
+```bash
+pnpm install --frozen-lockfile --offline --prod --filter @truefoundry/trueforge...
+```
+
+Its dependency closure contains the server, core and generated SDK: **three packages**. The runner copies their built outputs and the separately built frontend, and runs as `10001:10001`. Verify the final image's installed packages and startup behavior; source manifests and a successful CI run without artifacts do not establish production image contents.
+
+Retain the exact source commit, build inputs, OCI manifest or index digest, platform manifest digest, and an SBOM tied to that image. A local Docker image ID identifies the image configuration; it is not interchangeable with an OCI manifest digest. A source dependency list alone is not an SBOM of the built image.
+
+### Fork workflow boundaries
+
+The inherited deployment, SDK generation and publication entry jobs require `github.repository == 'truefoundry/trueforge'`. Their dependent publishing jobs therefore remain skipped in forks. Fork CI and CodeQL continue to run. A skipped upstream publisher is expected and does not qualify or deploy a fork release. Configure any fork-owned publication target deliberately; do not remove the guards to reuse upstream credentials or destinations.
+
+### Remote access and rollback
+
+`TRUEFORGE_API_KEY` authenticates service-only controller requests; it does **not** enable browser login. Without OIDC or TrueFoundry authentication, the [default authenticator](packages/trueforge/src/auth/standaloneAuthenticator.ts) returns a shared local admin identity. This also applies to distributed deployments that leave login disabled. `STANDALONE=false` selects the distributed topology, not an authentication boundary.
+
+Keep an unauthenticated server on loopback behind an authenticated gateway with enforced ingress controls, or configure [OIDC login](docs/authentication/overview.mdx) for a shared deployment. Standalone mode ignores OIDC configuration. Verify the intended browser access and an unauthenticated denial through every reachable ingress path before remote use.
+
+Before a release that may run migrations, retain the previous immutable image and private configuration, and take a consistent backup of application state, including its database and required file/object storage. Verify restoration in isolation. Rolling back only the image does not undo schema or data migrations: restore a compatible state snapshot when required, and account for writes made after that snapshot before switching traffic.
