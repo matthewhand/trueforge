@@ -57,12 +57,13 @@
     "smoke:local-sandbox": "pnpm run build:gen && cross-env NODE_OPTIONS=--conditions=trueforge-dev jest --config jest.local-sandbox.smoke.config.cjs --runInBand --forceExit tests/sandbox/local/smoke.test.ts",
     "smoke:local-sandbox:lima": "bash scripts/local-sandbox/smoke-lima.sh",
     "probe:loopback": "pnpm exec tsx scripts/local-sandbox/probe-loopback.ts",
-    "typecheck": "pnpm run build:gen && tsc --noEmit && tsc --noEmit -p tests/db/tsconfig.json && tsc --noEmit -p tests/unit/tsconfig.json"
+    "typecheck": "pnpm run build:gen && tsc --noEmit && tsc --noEmit -p tests/db/tsconfig.json && tsc --noEmit -p tests/unit/tsconfig.json",
+    "test:daytona-archive": "node --experimental-test-module-mocks --experimental-import-meta-resolve --import ./tests/sandbox/daytonaArchiveMocks.mjs --test --test-concurrency=1 ./tests/sandbox/daytonaArchive.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sandbox-runtime": "0.0.77",
     "@daytona/sdk": "^0.218.0",
-    "@hono/node-server": "^2.1.1",
+    "@hono/node-server": "^2.1.11",
     "@hono/swagger-ui": "^0.6.1",
     "@hono/zod-openapi": "^1.6.3",
     "@modelcontextprotocol/sdk": "^1.32.0",
@@ -72,7 +73,7 @@
     "better-sqlite3": "^13.0.3",
     "cron-parser": "^5.10.1",
     "env-paths": "^4.0.0",
-    "hono": "^4.13.9",
+    "hono": "^4.13.23",
     "jose": "^6.2.12",
     "kysely": "^0.29.6",
     "lru-cache": "^11.5.3",

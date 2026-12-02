@@ -11,6 +11,10 @@
 **/*.log
 **/.DS_Store
 **/.env
+**/.env.*
 Dockerfile
 docker-compose.yml
 .dockerignore
+data/
+docker-compose.override.yml
+docker-compose.override.yaml

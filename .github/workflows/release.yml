@@ -61,6 +61,7 @@ permissions: {}
 
 jobs:
   version-release:
+    if: github.repository == 'truefoundry/trueforge'
     name: Version packages for the release
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -482,7 +483,7 @@ jobs:
     # version, and a plain `needs` would skip the chart along with them. The
     # chart job is idempotent, so it runs in both cases and finishes whatever
     # the previous attempt left undone.
-    if: ${{ !cancelled()
+    if: ${{ github.repository == 'truefoundry/trueforge' && !cancelled()
       && needs.resolve-image.result == 'success'
       && (needs.build-image-public.result == 'success' || needs.build-image-public.result == 'skipped')
       && (needs.build-image-private.result == 'success' || needs.build-image-private.result == 'skipped') }}
@@ -521,7 +522,7 @@ jobs:
     # upstream, so accepting `skipped` here would drain consumed changesets off
     # main for a release that never published a chart. A retry still works: the
     # re-run's release-chart succeeds, and this job runs then.
-    if: ${{ !cancelled()
+    if: ${{ github.repository == 'truefoundry/trueforge' && !cancelled()
       && needs.version-release.result == 'success'
       && needs.version-release.outputs.final_minor == 'true'
       && needs.release-chart.result == 'success'

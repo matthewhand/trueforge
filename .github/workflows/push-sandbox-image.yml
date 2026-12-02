@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   build:
+    if: github.repository == 'truefoundry/trueforge'
     name: Build and push sandbox image
     uses: truefoundry/github-workflows-public/.github/workflows/build.yml@main
     permissions:
@@ -50,7 +51,7 @@ jobs:
 
   pin:
     name: Open SANDBOX_IMAGE_URI pin PR
-    if: github.ref == 'refs/heads/main'
+    if: github.repository == 'truefoundry/trueforge' && github.ref == 'refs/heads/main'
     needs: [build]
     runs-on: ubuntu-latest
     permissions:
